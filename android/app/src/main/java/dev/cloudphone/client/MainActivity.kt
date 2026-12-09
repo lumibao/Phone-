@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.net.Uri
-import android.net.http.SslErrorHandler
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -351,7 +350,7 @@ class MainActivity : AppCompatActivity() {
 
         override fun onReceivedSslError(
             view: WebView?,
-            handler: SslErrorHandler?,
+            handler: android.net.http.SslErrorHandler?,
             error: android.net.http.SslError?
         ) {
             // Never bypass TLS errors: a wrong certificate could be a MITM.
