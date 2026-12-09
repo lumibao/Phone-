@@ -348,19 +348,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        override fun onReceivedSslError(
-            view: WebView?,
-            handler: android.net.http.SslErrorHandler?,
-            error: android.net.http.SslError?
-        ) {
-            // Never bypass TLS errors: a wrong certificate could be a MITM.
-            handler?.cancel()
-            Toast.makeText(
-                this@MainActivity,
-                "TLS error — check the server certificate",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+        // NOTE: we deliberately do NOT override onReceivedSslError().
+        // WebViewClient's default behaviour is to abort the request on a TLS
+        // error (never call handler.proceed()), which is exactly what we want:
+        // a wrong certificate could be a MITM. Bypassing it would be a bug.
 
         private fun injectAppBridgeJs(view: WebView?) {
             // Teach the dashboard that it is running inside the app, so its
