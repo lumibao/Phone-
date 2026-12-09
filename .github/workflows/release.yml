@@ -49,13 +49,23 @@ jobs:
       - name: Build APK
         working-directory: android
         run: |
-          gradle --no-daemon wrapper --gradle-version 8.7
-          ./gradlew --no-daemon -PcloudPhoneUrl="${{ vars.CLOUD_PHONE_URL || 'https://phone.example.com' }}" assembleDebug
+          set +e
+          {
+            gradle --no-daemon wrapper --gradle-version 8.7 &&
+            ./gradlew --no-daemon -PcloudPhoneUrl="${{ vars.CLOUD_PHONE_URL || 'https://phone.example.com' }}" assembleDebug
+          } > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -E "^e: |What went wrong|FAILURE:|Caused by:|Could not|> Task .*FAILED" build.log \
+              | head -20 | cut -c1-900 | while IFS= read -r line; do
+                echo "::error title=Gradle::$line"
+              done
+            echo "::error title=Tail::$(tail -n 20 build.log | tr '\n' ' ' | cut -c1-2000)"
+            exit $code
+          fi
           mkdir -p "$RUNNER_TEMP/out"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/CloudPhone-debug.apk"
-          # Strip the debug applicationIdSuffix so the file installs as the app,
-          # not a side-by-side debug package: rebuild naming is handled by Gradle,
-          # so we only rename the artefact here.
+          ls -l "$RUNNER_TEMP/out"
 
       - name: Build server bundle
         run: |
