@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0e1a" />
+    <title>Cloud Phone</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2360a5fa'/%3E%3Crect x='10' y='6' width='12' height='20' rx='3' fill='%230a0e1a'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <!-- ============ LOGIN ============ -->
+    <section id="login-view" class="login-view" hidden>
+      <form id="login-form" class="login-card" autocomplete="on">
+        <div class="brand">
+          <div class="brand-mark"></div>
+          <div>
+            <h1>Cloud Phone</h1>
+            <p class="muted">Self-hosted Android emulator</p>
+          </div>
+        </div>
+        <label for="password">Admin password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="1" />
+        <button type="submit" id="login-btn" class="btn primary">Sign in</button>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <p class="muted small">
+          The password is the <code>PHONE_ADMIN_PASSWORD</code> set on your server. Sessions are signed,
+          HttpOnly cookies; control actions also require a CSRF token.
+        </p>
+      </form>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="app-view" class="app-view" hidden>
+      <header class="topbar">
+        <div class="brand small-brand">
+          <div class="brand-mark"></div>
+          <div>
+            <strong>Cloud Phone</strong>
+            <span id="mode-badge" class="badge">connecting…</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="conn" class="conn" title="WebSocket connection"><i></i><span>live</span></span>
+          <button id="logout-btn" class="btn ghost" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <!-- Device panel -->
+        <div class="device-panel">
+          <div class="device-head">
+            <div class="status-pill" id="status-pill"><i></i><span>Unknown</span></div>
+            <div class="device-meta">
+              <span id="device-name">—</span>
+              <span class="dot">•</span>
+              <span id="device-geometry">—</span>
+              <span class="dot">•</span>
+              <span id="device-fps">—</span>
+            </div>
+          </div>
+
+          <!-- The screen frame: aspect-ratio driven, works in portrait & landscape -->
+          <div id="stage" class="stage">
+            <div id="device-frame" class="device-frame portrait">
+              <img id="screen" alt="Cloud phone screen" decoding="async" draggable="false" />
+              <div id="screen-placeholder" class="screen-placeholder">
+                <div class="spinner" id="spinner"></div>
+                <p id="placeholder-title">Device stopped</p>
+                <p class="muted small" id="placeholder-sub">Press Start to boot the phone</p>
+              </div>
+              <div id="touch-layer" class="touch-layer" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="device-controls">
+            <button class="btn" data-key="BACK" title="Back (Esc)">◁ Back</button>
+            <button class="btn" data-key="HOME" title="Home">⌂ Home</button>
+            <button class="btn" data-key="APP_SWITCH" title="Recents">▢ Recents</button>
+            <button class="btn" id="rotate-btn" title="Rotate device (R)">⟳ Rotate</button>
+            <button class="btn" id="fs-btn" title="Fullscreen (F)">⛶ Fullscreen</button>
+          </div>
+        </div>
+
+        <!-- Side panel -->
+        <aside class="side">
+          <div class="card">
+            <h2>Power</h2>
+            <div class="power-row">
+              <button id="start-btn" class="btn success" type="button">Start</button>
+              <button id="stop-btn" class="btn danger" type="button">Stop</button>
+              <button id="restart-btn" class="btn warn" type="button">Restart</button>
+            </div>
+            <dl class="facts">
+              <div><dt>Uptime</dt><dd id="uptime">—</dd></div>
+              <div><dt>Desired</dt><dd id="desired">—</dd></div>
+              <div><dt>Persistent data</dt><dd id="persistent">—</dd></div>
+              <div><dt>Android</dt><dd id="android">—</dd></div>
+            </dl>
+            <p id="power-hint" class="muted small">
+              The VM keeps running after you close this browser. It stops only when you press Stop
+              (or the host shuts down).
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Display</h2>
+            <div class="seg" role="group" aria-label="Orientation">
+              <button class="seg-btn active" data-rot="0" type="button">Portrait</button>
+              <button class="seg-btn" data-rot="90" type="button">Landscape</button>
+            </div>
+            <label class="row">
+              <input type="checkbox" id="fit-toggle" checked />
+              <span>Fit screen to window</span>
+            </label>
+            <label class="row">
+              <input type="checkbox" id="touch-toggle" checked />
+              <span>Send taps &amp; swipes</span>
+            </label>
+            <p class="muted small">
+              Fullscreen hides the browser chrome. Press <kbd>F</kbd> or <kbd>Esc</kbd> to toggle.
+              On phones, fullscreen + landscape works best with your device rotated.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Install an app</h2>
+            <p class="muted small">Uploads the APK to the server and runs <code>adb install</code> on the VM.</p>
+            <input id="apk-file" type="file" accept=".apk,application/vnd.android.package-archive" />
+            <button id="apk-upload" class="btn primary" type="button">Install on VM</button>
+            <p id="apk-status" class="muted small"></p>
+          </div>
+
+          <div class="card">
+            <h2>Log</h2>
+            <pre id="log" class="log" aria-live="polite"></pre>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- Fullscreen toolbar (only visible while in fullscreen) -->
+    <div id="fs-bar" class="fs-bar" hidden>
+      <button class="btn" data-key="BACK">◁</button>
+      <button class="btn" data-key="HOME">⌂</button>
+      <button class="btn" data-key="APP_SWITCH">▢</button>
+      <button class="btn" id="fs-rotate">⟳</button>
+      <button class="btn accent" id="fs-exit">Exit fullscreen</button>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
