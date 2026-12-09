@@ -69,7 +69,19 @@ jobs:
           gradle-version: '8.7'
       - name: Generate Gradle wrapper
         working-directory: android
-        run: gradle --no-daemon wrapper --gradle-version 8.7
+        run: |
+          set +e
+          gradle --no-daemon wrapper --gradle-version 8.7 > wrapper.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -E "What went wrong|FAILURE:|Caused by:|error:|Could not" wrapper.log \
+              | head -12 | cut -c1-900 | while IFS= read -r line; do
+                echo "::error title=Wrapper::$line"
+              done
+            echo "::error title=WrapperTail::$(tail -n 15 wrapper.log | tr '\n' ' ' | cut -c1-2000)"
+            exit $code
+          fi
+          ls -l gradlew gradle/wrapper/
       - name: Show toolchain versions
         run: |
           echo "== java"; java -version 2>&1
