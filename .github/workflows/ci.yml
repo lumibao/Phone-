@@ -79,7 +79,15 @@ jobs:
           find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms" -name android.jar 2>/dev/null
           echo "== SslErrorHandler in android.jar?"
           JAR=$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms" -name android.jar 2>/dev/null | head -1)
-          [ -n "$JAR" ] && (unzip -l "$JAR" | grep -i "net/http/Ssl" || echo "NOT FOUND in $JAR")
+          if [ -n "$JAR" ]; then
+            if unzip -l "$JAR" | grep -qi "net/http/SslErrorHandler"; then
+              echo "::notice title=SDK::SslErrorHandler.class IS present in $JAR"
+            else
+              echo "::error title=SDK::SslErrorHandler.class MISSING from $JAR"
+            fi
+            echo "== android.webkit entries (sample)"
+            unzip -l "$JAR" | grep -i "android/webkit" | head -5
+          fi
 
       - name: Build debug APK
         working-directory: android
