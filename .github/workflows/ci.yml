@@ -72,7 +72,22 @@ jobs:
         run: gradle --no-daemon wrapper --gradle-version 8.7
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew --no-daemon -PcloudPhoneUrl="${{ vars.CLOUD_PHONE_URL || 'https://phone.example.com' }}" assembleDebug
+        run: |
+          set +e
+          ./gradlew --no-daemon --stacktrace \
+            -PcloudPhoneUrl="${{ vars.CLOUD_PHONE_URL || 'https://phone.example.com' }}" \
+            assembleDebug > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            # Surface the compiler errors as job annotations (readable from the API).
+            grep -E "^e: |error: |FAILURE:|What went wrong|> Task .*FAILED|Caused by:|Unresolved reference|Cannot access" build.log \
+              | head -40 | cut -c1-900 | while IFS= read -r line; do
+                echo "::error title=Gradle::$line"
+              done
+            echo "::error title=Tail::$(tail -n 25 build.log | tr '\n' ' ' | cut -c1-2500)"
+            exit $code
+          fi
+          ls -l app/build/outputs/apk/debug/
       - name: Lint (non-blocking report, never fails the APK build)
         continue-on-error: true
         working-directory: android
