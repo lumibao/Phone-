@@ -70,6 +70,17 @@ jobs:
       - name: Generate Gradle wrapper
         working-directory: android
         run: gradle --no-daemon wrapper --gradle-version 8.7
+      - name: Show toolchain versions
+        run: |
+          echo "== java"; java -version 2>&1
+          echo "== sdk root: ${ANDROID_SDK_ROOT:-unset} / ${ANDROID_HOME:-unset}"
+          ls "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms" 2>&1
+          echo "== android.jar present?"
+          find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms" -name android.jar 2>/dev/null
+          echo "== SslErrorHandler in android.jar?"
+          JAR=$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms" -name android.jar 2>/dev/null | head -1)
+          [ -n "$JAR" ] && (unzip -l "$JAR" | grep -i "net/http/Ssl" || echo "NOT FOUND in $JAR")
+
       - name: Build debug APK
         working-directory: android
         run: |
