@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Unit + API + WebSocket tests
+        run: npm test
+      - name: Fail-fast when there is no KVM (by design)
+        run: |
+          set +e
+          PHONE_ADMIN_PASSWORD='a-unique-admin-password' PHONE_SESSION_SECRET="$(head -c 32 /dev/urandom | xxd -p)" \
+            PHONE_DATA_DIR=/tmp/cp-data timeout 25 node server/src/server.js > /tmp/boot.log 2>&1
+          code=$?
+          echo "exit code: $code"
+          cat /tmp/boot.log
+          grep -q 'refusing to start' /tmp/boot.log || { echo 'Server did not refuse to start without KVM'; exit 1; }
+          [ "$code" != "0" ] || { echo 'Server should have exited non-zero'; exit 1; }
+      - name: Refuse to start without an admin password
+        run: |
+          set +e
+          PHONE_ADMIN_PASSWORD='' PHONE_DATA_DIR=/tmp/cp-data timeout 20 node server/src/server.js > /tmp/nopw.log 2>&1
+          code=$?
+          cat /tmp/nopw.log
+          grep -q 'PHONE_ADMIN_PASSWORD is not set' /tmp/nopw.log || exit 1
+          [ "$code" != "0" ] || exit 1
+      - name: Preflight script runs and reports
+        run: node scripts/preflight.js || true
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Lint
+        working-directory: android
+        run: gradle lintDebug --no-daemon
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon -PcloudPhoneUrl=${{ vars.CLOUD_PHONE_URL || 'https://phone.example.com' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud-phone-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

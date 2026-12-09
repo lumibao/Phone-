@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime data (AVD userdata, logs, state) — never in Git
+data/
+*.img
+*.qcow2
+*.log
+
+# Node
+node_modules/
+npm-debug.log*
+.npm/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Test / coverage artifacts
+coverage/
+.nyc_output/

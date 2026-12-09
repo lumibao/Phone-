@@ -1,0 +1,29 @@
+# Caddy reverse proxy: automatic HTTPS + WebSocket upgrade for the viewer.
+# Replace phone.example.com with your domain (DNS A record -> this server).
+#
+#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+
+phone.example.com {
+	encode zstd gzip
+
+	# Security headers (the app also sets its own; these are the outer layer).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# WebSocket stream + API + UI, all same-origin.
+	reverse_proxy 127.0.0.1:8080 {
+		# Long-lived WebSocket frames must not be buffered.
+		flush_interval -1
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	log {
+		output file /var/log/caddy/cloud-phone.log
+		format console
+	}
+}

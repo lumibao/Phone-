@@ -1,0 +1,29 @@
+[Unit]
+Description=Cloud Phone control panel (headless Android VM)
+Documentation=https://github.com/lumibao/Phone-
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_DIR__/.env
+ExecStart=/usr/bin/env node __APP_DIR__/server/src/server.js
+# Restart on crash or unexpected exit. An explicit Stop from the dashboard
+# only stops the *device*; the supervisor stays up so Start still works, and
+# desired-state.json decides whether the VM comes back after a reboot.
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=30
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=__APP_DIR__/data
+# KVM access
+SupplementaryGroups=kvm
+
+[Install]
+WantedBy=multi-user.target

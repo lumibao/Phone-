@@ -1,0 +1,24 @@
+# Optional: run the emulator itself under systemd (used when
+# PHONE_USE_SYSTEMD=1, so Restart from the dashboard goes through systemctl).
+[Unit]
+Description=Android Emulator (cloud phone device)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+EnvironmentFile=__APP_DIR__/.env
+Environment=ANDROID_SDK_ROOT=/opt/android-sdk
+Environment=ANDROID_AVD_HOME=/home/__USER__/.android/avd
+ExecStart=/opt/android-sdk/emulator/emulator -avd ${PHONE_AVD_NAME} \
+  -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+  -accel on -port 1 -no-snapshot-save
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=60
+SupplementaryGroups=kvm
+
+[Install]
+WantedBy=multi-user.target
