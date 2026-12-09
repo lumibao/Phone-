@@ -24,6 +24,14 @@ android {
         viewBinding = true
     }
 
+    lint {
+        // Wrong/missing resources are errors; style nits are not.
+        abortOnError = true
+        checkReleaseBuilds = false
+        warningsAsErrors = false
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi", "NewerVersionAvailable")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

@@ -155,14 +155,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            setBackgroundColor(ContextCompat.getColor(this, R.color.bg))
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.bg))
             visibility = View.GONE
         }
 
         panel.addView(TextView(this).apply {
             text = getString(R.string.app_name)
             textSize = 26f
-            setTextColor(ContextCompat.getColor(this, R.color.text))
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text))
             gravity = android.view.Gravity.CENTER
         })
 
@@ -179,7 +179,7 @@ class MainActivity : AppCompatActivity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
             setText(CloudPhoneApp.savedServer(this@MainActivity) ?: "https://")
-            setTextColor(ContextCompat.getColor(this, R.color.text))
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text))
             setHintTextColor(0xFF5C6B85.toInt())
         }
         panel.addView(urlInput, LinearLayout.LayoutParams(
@@ -348,19 +348,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        override fun onReceivedSslError(
-            view: WebView?,
-            handler: android.net.http.SslErrorHandler?,
-            error: android.net.http.SslError?
-        ) {
-            // Never bypass TLS errors: a wrong certificate could be a MITM.
-            handler?.cancel()
-            Toast.makeText(
-                this@MainActivity,
-                "TLS error — check the server certificate",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+        // NOTE: we deliberately do NOT override onReceivedSslError().
+        // WebViewClient's default behaviour is to abort the request on a TLS
+        // error (never call handler.proceed()), which is exactly what we want:
+        // a wrong certificate could be a MITM. Bypassing it would be a bug.
 
         private fun injectAppBridgeJs(view: WebView?) {
             // Teach the dashboard that it is running inside the app, so its
