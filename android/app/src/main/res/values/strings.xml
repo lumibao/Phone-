@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cloud Phone</string>
+    <string name="server_hint">https://phone.example.com</string>
+    <string name="connect">Connect</string>
+    <string name="connecting">Connecting…</string>
+    <string name="error_url">Enter a full URL, e.g. https://phone.example.com</string>
+    <string name="download">Download</string>
+    <string name="choose_file">Choose a file to install on the VM</string>
+</resources>

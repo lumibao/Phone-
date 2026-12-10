@@ -1,0 +1,25 @@
+{
+  "name": "phone-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted 24/7 Android cloud phone: authenticated web control panel + screen viewer, backed by an Android Emulator on a KVM host.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "server/src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/src/server.js",
+    "dev": "node server/src/server.js",
+    "preflight": "node scripts/preflight.js",
+    "test": "node scripts/run-tests.js",
+    "test:kvm": "PHONE_TEST_KVM=1 node --test server/test/emulator.integration.test.js",
+    "verify": "node scripts/verify.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "jpeg-js": "^0.4.4",
+    "ws": "^8.23.1"
+  }
+}
